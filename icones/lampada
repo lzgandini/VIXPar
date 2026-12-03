@@ -1,0 +1,638 @@
+
+(function () {
+
+    app.beginUndoGroup("Celina - Lampada Geometrica 02");
+
+    try {
+
+        if (!app.project) app.newProject();
+
+        // ==========================================
+        // 01. CONFIGURACOES GERAIS
+        // ==========================================
+
+        var AZ = [31/255,43/255,94/255];
+        var VD = [205/255,215/255,42/255];
+        var BR = [1,1,1];
+        var NT = [213/255,219/255,232/255];
+
+        var W = 1920;
+        var H = 1080;
+        var DUR = 3;
+        var FPS = 59.94;
+        var K = 2.4;
+
+        var comp = app.project.items.addComp(
+            "CELINA_ICO_Lampada_Geometrica_02",
+            W,H,1,DUR,FPS
+        );
+
+        // ==========================================
+        // 02. FUNCOES AUXILIARES
+        // ==========================================
+
+        function tr(l,p) {
+
+            return l.property(
+                "ADBE Transform Group"
+            ).property(p);
+
+        }
+
+        function xy(p) {
+
+            return [
+                (p[0]-320)*K,
+                (p[1]-179)*K
+            ];
+
+        }
+
+        function vec(p) {
+
+            return [p[0]*K,p[1]*K];
+
+        }
+
+        function anim(p,t1,v1,t2,v2) {
+
+            p.setValueAtTime(t1,v1);
+            p.setValueAtTime(t2,v2);
+
+            for(var i=1;i<=p.numKeys;i++){
+
+                p.setInterpolationTypeAtKey(
+                    i,
+                    KeyframeInterpolationType.BEZIER,
+                    KeyframeInterpolationType.BEZIER
+                );
+
+                try {
+
+                    var a=[];
+                    var b=[];
+                    var q=p.keyInTemporalEase(i).length;
+
+                    for(var k=0;k<q;k++){
+
+                        a.push(new KeyframeEase(0,55));
+                        b.push(new KeyframeEase(0,55));
+
+                    }
+
+                    p.setTemporalEaseAtKey(i,a,b);
+
+                } catch(easeError){}
+
+            }
+
+        }
+
+        // ==========================================
+        // 03. CONTROLADOR GLOBAL
+        // ==========================================
+
+        var ctrl=comp.layers.addNull();
+
+        ctrl.name="CTRL_Celina";
+        ctrl.guideLayer=true;
+
+        tr(ctrl,"ADBE Anchor Point").setValue([0,0]);
+
+        tr(ctrl,"ADBE Position").setValue(
+            [W/2,H/2]
+        );
+
+        function efeito(nome,tipo,valor){
+
+            var f=ctrl.property(
+                "ADBE Effect Parade"
+            ).addProperty(tipo);
+
+            f.name=nome;
+            f.property(1).setValue(valor);
+
+        }
+
+        function controleCor(nome,cor){
+
+            efeito(
+                nome,
+                "ADBE Color Control",
+                [cor[0],cor[1],cor[2],1]
+            );
+
+        }
+
+        controleCor("Azul",AZ);
+        controleCor("Verde",VD);
+        controleCor("Branco",BR);
+        controleCor("Cinza",NT);
+
+        efeito(
+            "Contorno px",
+            "ADBE Slider Control",
+            4*K
+        );
+
+        efeito(
+            "Escala geral %",
+            "ADBE Slider Control",
+            100
+        );
+
+        function cor(prop,nome){
+
+            var c=nome==="Azul"?AZ:
+                  nome==="Verde"?VD:
+                  nome==="Branco"?BR:NT;
+
+            prop.setValue(c);
+
+            prop.expression=
+                'thisComp.layer("CTRL_Celina")'+
+                '.effect("'+nome+'")(1)';
+
+        }
+
+        // ==========================================
+        // 04. CONSTRUCAO DAS FORMAS
+        // ==========================================
+
+        function contents(l){
+
+            return l.property(
+                "ADBE Root Vectors Group"
+            ).property(1).property(
+                "ADBE Vectors Group"
+            );
+
+        }
+
+        function base(nome,pivot){
+
+            var l=comp.layers.addShape();
+
+            l.name=nome;
+
+            tr(l,"ADBE Anchor Point").setValue(
+                [0,0]
+            );
+
+            l.setParentWithJump(ctrl);
+
+            tr(l,"ADBE Position").setValue(
+                xy(pivot)
+            );
+
+            var grupo=l.property(
+                "ADBE Root Vectors Group"
+            ).addProperty("ADBE Vector Group");
+
+            grupo.name=nome;
+
+            return l;
+
+        }
+
+        function estilo(l,fill,stroke){
+
+            if(fill!==null){
+
+                var f=contents(l).addProperty(
+                    "ADBE Vector Graphic - Fill"
+                );
+
+                cor(
+                    f.property("ADBE Vector Fill Color"),
+                    fill
+                );
+
+            }
+
+            if(stroke!==null){
+
+                var s=contents(l).addProperty(
+                    "ADBE Vector Graphic - Stroke"
+                );
+
+                cor(
+                    s.property("ADBE Vector Stroke Color"),
+                    stroke
+                );
+
+                var sw=s.property(
+                    "ADBE Vector Stroke Width"
+                );
+
+                sw.setValue(4*K);
+
+                sw.expression=
+                    'Math.max(0,thisComp.layer("CTRL_Celina")'+
+                    '.effect("Contorno px")(1))';
+
+                s.property(
+                    "ADBE Vector Stroke Line Cap"
+                ).setValue(2);
+
+                s.property(
+                    "ADBE Vector Stroke Line Join"
+                ).setValue(2);
+
+            }
+
+        }
+
+        function path(
+            nome,pts,closed,fill,stroke,
+            pivot,inTan,outTan
+        ){
+
+            var l=base(nome,pivot);
+
+            var vertices=[];
+            var ins=[];
+            var outs=[];
+
+            for(var i=0;i<pts.length;i++){
+
+                vertices.push(vec([
+                    pts[i][0]-pivot[0],
+                    pts[i][1]-pivot[1]
+                ]));
+
+                ins.push(vec(
+                    inTan?inTan[i]:[0,0]
+                ));
+
+                outs.push(vec(
+                    outTan?outTan[i]:[0,0]
+                ));
+
+            }
+
+            var s=new Shape();
+
+            s.vertices=vertices;
+            s.inTangents=ins;
+            s.outTangents=outs;
+            s.closed=closed;
+
+            var p=contents(l).addProperty(
+                "ADBE Vector Shape - Group"
+            );
+
+            p.property(
+                "ADBE Vector Shape"
+            ).setValue(s);
+
+            estilo(l,fill,stroke);
+
+            return l;
+
+        }
+
+        function rect(nome,x,y,w,h,r){
+
+            var l=base(
+                nome,
+                [x+w/2,y+h/2]
+            );
+
+            var p=contents(l).addProperty(
+                "ADBE Vector Shape - Rect"
+            );
+
+            p.property(
+                "ADBE Vector Rect Size"
+            ).setValue([w*K,h*K]);
+
+            p.property(
+                "ADBE Vector Rect Roundness"
+            ).setValue(r*K);
+
+            estilo(l,"Cinza","Azul");
+
+            return l;
+
+        }
+
+        function fade(l,t,d){
+
+            anim(
+                tr(l,"ADBE Opacity"),
+                t,0,t+d,100
+            );
+
+        }
+
+        function desenho(l,t,d){
+
+            var trim=contents(l).addProperty(
+                "ADBE Vector Filter - Trim"
+            );
+
+            anim(
+                trim.property("ADBE Vector Trim End"),
+                t,0,t+d,100
+            );
+
+            l.inPoint=t;
+
+        }
+
+        // ==========================================
+        // 05. CORPO DA LAMPADA
+        // Geometria fiel ao mockup 02
+        // ==========================================
+
+        var lampada=path(
+
+            "01_Corpo_Lampada",
+
+            [
+                [280,278],
+                [280,252],
+                [223,162],
+                [320,65],
+                [417,162],
+                [360,252],
+                [360,278]
+            ],
+
+            true,
+            "Branco",
+            "Azul",
+
+            [320,179],
+
+            // Tangentes de entrada
+
+            [
+                [0,0],
+                [0,0],
+                [0,44],
+                [-54,0],
+                [0,-54],
+                [33,-24],
+                [0,0]
+            ],
+
+            // Tangentes de saida
+
+            [
+                [0,0],
+                [-33,-24],
+                [0,-54],
+                [54,0],
+                [0,44],
+                [0,0],
+                [0,0]
+            ]
+
+        );
+
+        fade(lampada,0,0.5);
+
+        // ==========================================
+        // 06. BASE SUPERIOR
+        // ==========================================
+
+        var base1=rect(
+            "02_Base_Superior",
+            280,278,
+            80,23,5
+        );
+
+        fade(base1,0,0.5);
+
+        // ==========================================
+        // 07. BASE INFERIOR
+        // ==========================================
+
+        var base2=rect(
+            "03_Base_Inferior",
+            286,301,
+            68,23,5
+        );
+
+        fade(base2,0,0.5);
+
+        // ==========================================
+        // 08. TERMINAL AZUL
+        // ==========================================
+
+        var terminal=path(
+
+            "04_Terminal_Azul",
+
+            [
+                [300,324],
+                [340,324],
+                [320,343]
+            ],
+
+            true,
+            "Azul",
+            "Azul",
+
+            [320,324],
+
+            [
+                [0,12.666667],
+                [0,0],
+                [13.333333,0]
+            ],
+
+            [
+                [0,0],
+                [0,12.666667],
+                [-13.333333,0]
+            ]
+
+        );
+
+        fade(terminal,0,0.5);
+
+        // ==========================================
+        // 09. RAIO INTERNO
+        // ==========================================
+
+        var raio=path(
+
+            "05_Raio_Interno",
+
+            [
+                [320,108],
+                [285,183],
+                [322,183],
+                [304,242],
+                [362,157],
+                [325,157]
+            ],
+
+            true,
+            "Verde",
+            "Azul",
+
+            [323.5,175]
+
+        );
+
+        anim(
+            tr(raio,"ADBE Scale"),
+            0.55,[0,0],
+            1.05,[100,100]
+        );
+
+        fade(raio,0.55,0.25);
+
+        // ==========================================
+        // 10. RAIOS EXTERNOS
+        // ==========================================
+
+        var raios=[
+
+            [[172,162],[198,162]],
+
+            [[442,162],[468,162]],
+
+            [[199,64],[219,85]],
+
+            [[421,85],[441,64]],
+
+            [[320,15],[320,39]]
+
+        ];
+
+        var nomes=[
+            "06_Luz_Esquerda",
+            "07_Luz_Direita",
+            "08_Luz_Diagonal_Esquerda",
+            "09_Luz_Diagonal_Direita",
+            "10_Luz_Superior"
+        ];
+
+        for(var i=0;i<raios.length;i++){
+
+            var luz=path(
+
+                nomes[i],
+
+                raios[i],
+
+                false,
+                null,
+                "Azul",
+
+                [320,179]
+
+            );
+
+            desenho(
+                luz,
+                1.05+i*0.08,
+                0.32
+            );
+
+        }
+
+        // ==========================================
+        // 11. ENTRADA GLOBAL DA LAMPADA
+        // ==========================================
+
+        anim(
+            tr(ctrl,"ADBE Position"),
+
+            0,[W/2,H/2+100],
+
+            0.5,[W/2,H/2]
+        );
+
+        var escala=tr(ctrl,"ADBE Scale");
+
+        anim(
+            escala,
+
+            0,[90,90],
+
+            0.5,[100,100]
+        );
+
+        escala.expression=
+
+            'var s=Math.max(0,'+
+            'effect("Escala geral %")(1))/100;\n'+
+
+            '[value[0]*s,value[1]*s]';
+
+        // ==========================================
+        // 12. MARCADORES
+        // ==========================================
+
+        function marker(t,txt){
+
+            comp.markerProperty.setValueAtTime(
+                t,
+                new MarkerValue(txt)
+            );
+
+        }
+
+        marker(0,"Entrada da lampada");
+
+        marker(0.55,"Raio interno");
+
+        marker(1.05,"Raios externos");
+
+        marker(1.69,"Icone completo");
+
+        // ==========================================
+        // 13. FINALIZACAO
+        // ==========================================
+
+        ctrl.moveToBeginning();
+
+        comp.openInViewer();
+
+        comp.time=2.5;
+
+        alert(
+
+            "CELINA MOTION DESIGN\n\n"+
+
+            "Lampada Geometrica 02 criada!\n\n"+
+
+            "1920 x 1080\n"+
+
+            "59.94 fps\n"+
+
+            "Duracao: 3 segundos\n"+
+
+            "Fundo transparente\n"+
+
+            "10 formas vetoriais editaveis\n"+
+
+            "Controles globais incluidos"
+
+        );
+
+    } catch(e){
+
+        alert(
+
+            "CELINA - Erro na execucao\n\n"+
+
+            e.toString()+
+
+            "\nLinha: "+e.line
+
+        );
+
+    } finally {
+
+        app.endUndoGroup();
+
+    }
+
+})();

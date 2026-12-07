@@ -1,0 +1,25 @@
+// ==========================================
+// CONFIGURACOES TEMPORAIS
+// ==========================================
+
+// Composicao
+
+var DUR = 3;
+var FPS = 59.94;
+
+// Entrada global
+
+var ENTRADA_INICIO = 0;
+var ENTRADA_DURACAO = 0.5;
+
+// Raio interno
+
+var RAIO_INICIO = 0.55;
+var RAIO_DURACAO = 0.5;
+var RAIO_FADE = 0.25;
+
+// Raios externos
+
+var LUZ_INICIO = 1.05;
+var LUZ_INTERVALO = 0.08;
+var LUZ_DURACAO = 0.32;
